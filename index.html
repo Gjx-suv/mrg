@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>今天吃什么？- 豪华版</title>
+    <style>
+        :root {
+            --primary-color: #ff6b6b;
+            --accent-color: #4ecdc4;
+            --bg-color: #f7f9fc;
+            --text-color: #2d3436;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: #888;
+            margin-bottom: 20px;
+        }
+
+        /* 结果展示区 */
+        .display-box {
+            background: var(--card-bg);
+            width: 100%;
+            height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #food-display {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            text-align: center;
+            z-index: 2;
+            padding: 0 10px;
+        }
+
+        /* 装饰背景 */
+        .display-box::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,107,107,0.1) 0%, rgba(255,255,255,0) 70%);
+            z-index: 1;
+        }
+
+        /* 控制区 */
+        select {
+            padding: 12px 20px;
+            border-radius: 12px;
+            border: 2px solid #eee;
+            margin-bottom: 20px;
+            font-size: 1rem;
+            background: white;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        select:focus {
+            border-color: var(--primary-color);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            flex-direction: column;
+            width: 100%;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 16px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            transition: all 0.2s;
+            font-weight: bold;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        /* 停止按钮样式 */
+        button.stop {
+            background-color: var(--accent-color);
+            box-shadow: 0 4px 15px rgba(78, 205, 196, 0.4);
+        }
+
+        /* 音效开关 */
+        .sound-toggle {
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        /* 自定义设置区域 */
+        .settings-area {
+            margin-top: 40px;
+            width: 100%;
+            background: #fff;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+        }
+
+        .settings-title {
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #555;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        .btn-small {
+            font-size: 0.9rem;
+            padding: 0 20px;
+            border-radius: 8px;
+            background-color: #666;
+            box-shadow: none;
+        }
+        
+        .btn-reset {
+            background-color: white;
+            color: #999;
+            border: 1px solid #eee;
+            font-size: 0.8rem;
+            padding: 5px 10px;
+            border-radius: 4px;
+            box-shadow: none;
+            font-weight: normal;
+        }
+
+        /* 简单的动画 */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.2s ease;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🍔 这一顿吃什么？</h1>
+        
+        <!-- 筛选餐点 -->
+        <select id="meal-type" onchange="changeMenu()">
+            <option value="breakfast">🌞 早餐</option>
+            <option value="lunch">🍜 午餐/晚餐</option>
+            <option value="snack">🥤 夜宵/奶茶</option>
+        </select>
+
+        <!-- 显示框 -->
+        <div class="display-box">
+            <div id="food-display">准备好了吗</div>
+        </div>
+
+        <!-- 按钮组 -->
+        <div class="btn-group">
+            <button id="action-btn" onclick="toggleRandom()">🚀 开始选！</button>
+        </div>
+
+        <!-- 音效开关 -->
+        <div class="sound-toggle" onclick="toggleSound()">
+            <span id="sound-icon">🔊</span> 
+            <span id="sound-text">音效: 开</span>
+        </div>
+
+        <!-- 自定义区域 -->
+        <div class="settings-area">
+            <div class="settings-title">
+                <span>➕ 加个菜 (添加到当前分类)</span>
+                <button class="btn-reset" onclick="resetData()">⚠ 重置所有菜单</button>
+            </div>
+            <div class="input-group">
+                <input type="text" id="new-food" placeholder="输入菜名，如：猪脚饭">
+                <button class="btn-small" onclick="addFood()">添加</button>
+            </div>
+            <div style="font-size: 0.8rem; color: #aaa; text-align: center;">
+                当前分类共有 <span id="count-display">0</span> 个选项
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 初始化默认菜单数据
+        const defaultMenus = {
+            breakfast: ["小笼包", "豆浆油条", "煎饼果子", "面包牛奶", "肠粉", "皮蛋瘦肉粥", "麦当劳早餐", "不吃了减肥"],
+            lunch: ["自选菜", "黄焖鸡", "麻辣烫", "炒饭", "兰州拉面", "肯德基", "轻食沙拉", "旋转小火锅", "螺蛳粉", "沙县小吃", "烤肉饭", "猪脚饭"],
+            snack: ["蜜雪冰城", "瑞幸咖啡", "一点点", "炸鸡", "烧烤", "泡面", "水果", "关东煮"]
+        };
+
+        // 2. 尝试从本地存储加载数据，如果没有则使用默认
+        let menus = JSON.parse(localStorage.getItem('myMenuData')) || JSON.parse(JSON.stringify(defaultMenus));
+        
+        let isRunning = false;
+        let timer = null;
+        let currentPool = [];
+        let soundEnabled = true;
+
+        const display = document.getElementById("food-display");
+        const actionBtn = document.getElementById("action-btn");
+        const mealSelect = document.getElementById("meal-type");
+        const countDisplay = document.getElementById("count-display");
+        const soundIcon = document.getElementById("sound-icon");
+        const soundText = document.getElementById("sound-text");
+
+        // 初始化
+        updateCurrentPool();
+
+        // 3. 核心逻辑：切换菜单
+        function changeMenu() {
+            updateCurrentPool();
+            display.innerText = "准备好了";
+            stopAction(); // 如果正在跑，切换分类时停止
+        }
+
+        function updateCurrentPool() {
+            const type = mealSelect.value;
+            currentPool = menus[type];
+            countDisplay.innerText = currentPool.length;
+        }
+
+        // 4. 核心逻辑：开始/停止
+        function toggleRandom() {
+            if (isRunning) {
+                stopAction();
+            } else {
+                startAction();
+            }
+        }
+
+        function startAction() {
+            if (currentPool.length === 0) {
+                alert("这个分类里没有菜！快去下面添加一个吧。");
+                return;
+            }
+            isRunning = true;
+            actionBtn.innerText = "🛑 停！";
+            actionBtn.classList.add("stop");
+            
+            // 快速跳动
+            timer = setInterval(() => {
+                const randomIndex = Math.floor(Math.random() * currentPool.length);
+                display.innerText = currentPool[randomIndex];
+                playTickSound(); // 播放跳动音效
+            }, 50);
+        }
+
+        function stopAction() {
+            if (!isRunning) return;
+            clearInterval(timer);
+            isRunning = false;
+            actionBtn.innerText = "不行，换一个";
+            actionBtn.classList.remove("stop");
+            
+            // 结果动画
+            display.classList.add("animate-pop");
+            playWinSound(); // 播放选中音效
+            setTimeout(() => display.classList.remove("animate-pop"), 200);
+        }
+
+        // 5. 自定义功能：添加菜品
+        function addFood() {
+            const input = document.getElementById("new-food");
+            const newName = input.value.trim();
+            const type = mealSelect.value;
+
+            if (newName) {
+                menus[type].push(newName);
+                saveData(); // 保存到本地
+                input.value = ""; // 清空输入框
+                updateCurrentPool();
+                display.innerText = "已添加：" + newName;
+                setTimeout(() => display.innerText = "准备好了", 1000);
+            } else {
+                alert("请输入菜名！");
+            }
+        }
+
+        // 6. 自定义功能：重置数据
+        function resetData() {
+            if(confirm("确定要恢复默认菜单吗？你添加的菜都会消失哦！")) {
+                menus = JSON.parse(JSON.stringify(defaultMenus));
+                saveData();
+                updateCurrentPool();
+                alert("已恢复初始状态");
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('myMenuData', JSON.stringify(menus));
+            countDisplay.innerText = currentPool.length;
+        }
+
+        // 7. 音效系统 (Web Audio API - 无需外部文件)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundIcon.innerText = soundEnabled ? "🔊" : "🔇";
+            soundText.innerText = soundEnabled ? "音效: 开" : "音效: 关";
+        }
+
+        function playTickSound() {
+            if (!soundEnabled) return;
+            // 创建一个短促的高频音
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'square'; // 方波声音比较脆
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.05, audioCtx.currentTime); // 音量小一点
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.03); // 只响0.03秒
+        }
+
+        function playWinSound() {
+            if (!soundEnabled) return;
+            // 创建一个悦耳的“叮”声
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.type = 'sine'; // 正弦波比较圆润
+            osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(1000, audioCtx.currentTime + 0.1); // 频率爬升
+            
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1); // 慢慢消失
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 1);
+        }
+
+        // 自动根据时间选择
+        const hour = new Date().getHours();
+        if (hour >= 5 && hour < 10) mealSelect.value = "breakfast";
+        else if (hour >= 21 || hour < 4) mealSelect.value = "snack";
+        else mealSelect.value = "lunch";
+        updateCurrentPool();
+
+        // 首次点击页面解锁音频上下文（浏览器限制）
+        document.body.addEventListener('click', function() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }, {once:true});
+
+    </script>
+</body>
+</html>
